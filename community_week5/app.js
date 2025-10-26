@@ -27,6 +27,10 @@ app.get('/regist', (req, res) => {
 app.get('/write', (req, res) => {
   res.sendFile(__dirname + '/public/pages/write/write.html');
 });
+app.get('/rewrite/:postId', (req, res) => {
+  const { postId } = req.params;
+  res.sendFile(__dirname + '/public/pages/write/rewrite.html');
+});
 app.get(`/post/$`, (req, res) => {
   res.sendFile(__dirname + '/public/pages/write/write.html');
 });
@@ -35,6 +39,22 @@ app.get('/post/:postId', (req, res) => {
   console.log('게시물 ID:', postId);
   res.sendFile(__dirname + '/public/pages/post/post.html');
 });
+app.get('/auth/me', (req, res) => {
+  res.sendFile(__dirname + '/public/pages/profile/password.html');
+});
+app.get('/status/me', (req, res) => {
+  res.sendFile(__dirname + '/public/pages/profile/myinfo.html');
+});
+
+
+//footer 
+app.get('/terms', (req, res) => {
+  res.redirect('http://localhost:8080/api/v1/policy/terms');
+});
+app.get('/privacy', (req, res) => {
+  res.redirect('http://localhost:8080/api/v1/policy/privacy');
+});
+
 
 // public 폴더
 // js 파일
@@ -96,6 +116,42 @@ try {
     res.status(500).json({ message: '로그인 중 오류 발생' });
   }
 });
+
+
+//로그아웃
+app.delete('/auth/logout', async (req, res) => {
+  const cookieHeader = req.headers.cookie || '';
+  try {
+      const response = await fetch('http://localhost:8080/api/v1/auth', {
+        method: 'DELETE',
+        headers: {
+          'Cookie': cookieHeader 
+        }
+      });
+      if(response.status === 200){
+        console.log('auth/logout : 로그아웃 성공');
+        res.status(200).json({
+              message: '로그아웃 성공',
+              success: true
+          });
+      }
+      else{
+          res.status(401).json({
+              message: '로그아웃 실패',
+              success: false
+          });
+          console.log('auth/logout : 로그아웃 실패');
+      }
+    } catch (err) {
+      console.error('로그아웃 프록시 에러:', err);
+      res.status(500).json({ message: '로그아웃 중 오류 발생' });
+    }
+});
+
+
+
+
+
 
 
 //프록시 내 프로필
@@ -335,6 +391,118 @@ app.post('/posts', async (req, res) => {
     res.status(500).json({ message: '글 작성 중 오류 발생' });
   }
 });
+
+//게시글 수정
+app.patch('/posts/:postId', async (req, res) => {
+  const { postId } = req.params;
+  const { title, content } = req.body;
+  const cookieHeader = req.headers.cookie || '';
+  try {
+    const response = await fetch(`http://localhost:8080/api/v1/posts/${postId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': cookieHeader
+      },
+      body: JSON.stringify({
+        title,
+        content
+      }),
+    }); 
+    if(response.status === 200){
+      res.status(201).json({
+          message: '글 수정 성공',
+          success: true
+      });
+      console.log('posts : 글 수정 성공');
+        
+    }
+    else{
+        res.status(400).json({
+            message: '글 수정 실패',
+            success: false
+        });
+        console.log('posts : 글 수정 실패');
+    }
+  } catch (err) {
+    console.error('글 수정 프록시 에러:', err);
+    res.status(500).json({ message: '글 수정 중 오류 발생' });
+  }
+});
+
+//비밀번호 수정
+app.patch('/auth/me', async (req, res) => {
+  const { password } = req.body;
+  const cookieHeader = req.headers.cookie || '';
+  try {
+    const response = await fetch('http://localhost:8080/api/v1/users/me/auth', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': cookieHeader
+      },
+      body: JSON.stringify({
+        password
+      }),
+    });
+    if(response.status === 204){
+      res.status(200).json({
+          message: '비밀번호 수정 완료',
+          success: true
+      });
+      console.log('auth/regist : 비밀번호 수정 성공');
+        
+    }
+    else{
+        res.status(400).json({
+            message: '비밀번호 실패',
+            success: false
+        });
+        console.log('auth/me : 비밀번호 수정 실패');
+    }
+  } catch (err) {
+    console.error('비밀번호 프록시 에러:', err);
+    res.status(500).json({ message: '비밀번호 중 오류 발생' });
+  }
+});
+
+
+//내 정보 수정 수정
+app.patch('/me', async (req, res) => {
+  const { nickname } = req.body;
+  const cookieHeader = req.headers.cookie || '';
+  try {
+    const response = await fetch('http://localhost:8080/api/v1/users/me', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cookie': cookieHeader
+      },
+      body: JSON.stringify({
+        nickname
+      }),
+    });
+    if(response.status === 204){
+      res.status(200).json({
+          message: '내 정보 수정 완료',
+          success: true
+      });
+      console.log('auth/regist : 내 정보 수정 성공');
+        
+    }
+    else{
+        res.status(400).json({
+            message: '내 정보 실패',
+            success: false
+        });
+        console.log('auth/me : 내 정보 수정 실패');
+    }
+  } catch (err) {
+    console.error('내 정보 수정 프록시 에러:', err);
+    res.status(500).json({ message: '내 정보 수정 중 오류 발생' });
+  }
+});
+
 
 
 app.listen(port, () => {
